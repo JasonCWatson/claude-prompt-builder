@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Prompt Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@300;400;500;600;700&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue: #1c70b1;
+    --blue-dim: #154f80;
+    --blue-glow: rgba(28,112,177,0.18);
+    --bg: #0d0d0d;
+    --surface: #141414;
+    --surface2: #1a1a1a;
+    --surface3: #222;
+    --border: #2a2a2a;
+    --border-bright: #333;
+    --text: #e8e8e8;
+    --text-dim: #888;
+    --text-muted: #555;
+    --green: #2ecc71;
+    --red: #e74c3c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--text);
+  }
+
+  .logo span { color: var(--blue); }
+
+  .header-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .btn {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 8px 20px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border-bright);
+    color: var(--text-dim);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  .btn-primary {
+    background: var(--blue);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: #2180c8; }
+
+  .btn-outline-blue {
+    background: transparent;
+    border: 1px solid var(--blue);
+    color: var(--blue);
+  }
+
+  .btn-outline-blue:hover {
+    background: var(--blue);
+    color: #fff;
+  }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    height: 48px;
+    overflow-x: auto;
+  }
+
+  .progress-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 20px 0 0;
+    cursor: pointer;
+    opacity: 0.4;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+  }
+
+  .progress-step.active { opacity: 1; }
+  .progress-step.done { opacity: 0.7; }
+  .progress-step.done .step-num { background: var(--green); border-color: var(--green); color: #fff; }
+
+  .progress-step:hover { opacity: 0.85; }
+
+  .step-num {
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--text-muted);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .progress-step.active .step-num {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+
+  .step-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .progress-step.active .step-label { color: var(--text); }
+
+  .step-divider {
+    width: 20px;
+    height: 1px;
+    background: var(--border);
+    margin-right: 20px;
+    flex-shrink: 0;
+  }
+
+  /* MAIN LAYOUT */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    min-height: calc(100vh - 112px);
+  }
+
+  /* FORM PANEL */
+  .form-panel {
+    padding: 48px 48px 48px 48px;
+    border-right: 1px solid var(--border);
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-header {
+    margin-bottom: 40px;
+  }
+
+  .section-tag {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 10px;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 2px;
+    line-height: 1;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+
+  .section-desc {
+    font-size: 14px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    max-width: 560px;
+  }
+
+  /* FIELD */
+  .field {
+    margin-bottom: 32px;
+  }
+
+  .field-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .field-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    line-height: 1.5;
+    font-family: 'Barlow', sans-serif;
+    font-weight: 300;
+  }
+
+  .field-hint strong {
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  input[type="text"],
+  input[type="email"],
+  textarea,
+  select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-size: 14px;
+    font-weight: 300;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.15s;
+    resize: vertical;
+    appearance: none;
+  }
+
+  input[type="text"]:focus,
+  input[type="email"]:focus,
+  textarea:focus,
+  select:focus {
+    border-color: var(--blue);
+    background: var(--surface3);
+  }
+
+  textarea { min-height: 90px; line-height: 1.6; }
+
+  ::placeholder { color: var(--text-muted); }
+
+  /* TOGGLE GRID */
+  .toggle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .toggle-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .toggle-option {
+    border: 1px solid var(--border);
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    background: var(--surface2);
+  }
+
+  .toggle-option:hover { border-color: var(--border-bright); }
+
+  .toggle-option.selected {
+    border-color: var(--blue);
+    background: var(--blue-glow);
+  }
+
+  .toggle-option.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    color: var(--blue);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .toggle-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .toggle-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  /* BUSINESS CARDS */
+  .business-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .business-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 20px;
+  }
+
+  .business-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .business-card-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--blue);
+  }
+
+  .remove-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 0 4px;
+    transition: color 0.15s;
+  }
+
+  .remove-btn:hover { color: var(--red); }
+
+  .business-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .business-grid .full { grid-column: 1 / -1; }
+
+  .business-grid input,
+  .business-grid textarea,
+  .business-grid select {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+
+  .add-btn {
+    background: transparent;
+    border: 1px dashed var(--border-bright);
+    color: var(--text-dim);
+    width: 100%;
+    padding: 14px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 10px;
+  }
+
+  .add-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: var(--blue-glow);
+  }
+
+  /* COLOR INPUT */
+  .color-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .color-swatch {
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .color-row input[type="text"] { flex: 1; }
+
+  /* NAVIGATION */
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* PREVIEW PANEL */
+  .preview-panel {
+    background: var(--surface);
+    padding: 32px 28px;
+    position: sticky;
+    top: 112px;
+    height: calc(100vh - 112px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .preview-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+  }
+
+  .preview-badge {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: var(--blue-glow);
+    border: 1px solid var(--blue);
+    color: var(--blue);
+    padding: 3px 10px;
+  }
+
+  #preview-output {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 20px;
+    font-size: 12px;
+    font-family: 'Barlow', sans-serif;
+    font-weight: 300;
+    line-height: 1.7;
+    color: var(--text-dim);
+    flex: 1;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 300px;
+  }
+
+  .preview-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .preview-actions .btn { flex: 1; font-size: 12px; padding: 10px; }
+
+  .char-count {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+    margin-top: 8px;
+    letter-spacing: 0.5px;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    background: var(--surface3);
+    border: 1px solid var(--blue);
+    color: var(--text);
+    padding: 14px 24px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 999;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* COMPLETE STATE */
+  .complete-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 48px;
+    text-align: center;
+  }
+
+  .complete-screen.active { display: flex; }
+
+  .complete-icon {
+    width: 80px;
+    height: 80px;
+    border: 2px solid var(--blue);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    margin-bottom: 32px;
+    color: var(--blue);
+  }
+
+  .complete-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    letter-spacing: 3px;
+    margin-bottom: 16px;
+  }
+
+  .complete-desc {
+    color: var(--text-dim);
+    font-size: 15px;
+    max-width: 480px;
+    line-height: 1.7;
+    margin-bottom: 32px;
+  }
+
+  .complete-actions { display: flex; gap: 12px; }
+
+  /* INLINE TAG */
+  .optional-tag {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+  }
+
+  /* RADIO TOGGLE */
+  .radio-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .radio-pill {
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .radio-pill.selected {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 32px 0;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">CLAUDE <span>PROMPT</span> BUILDER</div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="resetAll()">RESET</button>
+    <button class="btn btn-outline-blue" onclick="copyPrompt()">COPY PROMPT</button>
+    <button class="btn btn-primary" onclick="generateFinal()">GENERATE</button>
+  </div>
+</header>
+
+<div class="progress-bar" id="progress-bar">
+  <!-- Steps injected by JS -->
+</div>
+
+<div class="main">
+  <div class="form-panel" id="form-panel">
+
+    <!-- SECTION 1: IDENTITY -->
+    <div class="section active" id="section-1">
+      <div class="section-header">
+        <div class="section-tag">Section 01</div>
+        <div class="section-title">IDENTITY</div>
+        <div class="section-desc">Who you are and how you operate. Claude uses this to understand your role, context, and the weight of decisions you're making.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Your Name</div>
+        <input type="text" id="name" placeholder="e.g. Jason Watson" oninput="updatePreview()">
+      </div>
+
+      <div class="field">
+        <div class="field-label">Location</div>
+        <input type="text" id="location" placeholder="e.g. Jacksonville, FL" oninput="updatePreview()">
+      </div>
+
+      <div class="field">
+        <div class="field-label">Primary Role / How You Operate</div>
+        <div class="field-hint"><strong>Example:</strong> "Entrepreneur and designer operating multiple business lines under a single LLC. I make high-stakes product and brand decisions daily."</div>
+        <textarea id="role" placeholder="Describe how you work and what you're responsible for..." oninput="updatePreview()"></textarea>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Legal Entity / Umbrella Company <span class="optional-tag">Optional</span></div>
+        <input type="text" id="entity" placeholder="e.g. REYNCO LLC" oninput="updatePreview()">
+      </div>
+
+      <div class="nav-row">
+        <div></div>
+        <button class="btn btn-primary" onclick="goToSection(2)">NEXT: BUSINESSES →</button>
+      </div>
+    </div>
+
+    <!-- SECTION 2: BUSINESSES -->
+    <div class="section" id="section-2">
+      <div class="section-header">
+        <div class="section-tag">Section 02</div>
+        <div class="section-title">BUSINESSES</div>
+        <div class="section-desc">Add each business line. Claude will understand the context, stage, and purpose of each when you're working across them.</div>
+      </div>
+
+      <div class="business-list" id="business-list"></div>
+      <button class="add-btn" onclick="addBusiness()">+ ADD BUSINESS LINE</button>
+
+      <div class="nav-row">
+        <button class="btn btn-ghost" onclick="goToSection(1)">← BACK</button>
+        <button class="btn btn-primary" onclick="goToSection(3)">NEXT: DESIGN →</button>
+      </div>
+    </div>
+
+    <!-- SECTION 3: DESIGN SYSTEM -->
+    <div class="section" id="section-3">
+      <div class="section-header">
+        <div class="section-tag">Section 03</div>
+        <div class="section-title">DESIGN SYSTEM</div>
+        <div class="section-desc">Your visual language. Claude uses this when writing brand copy, giving design feedback, or producing anything visual.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Primary Typeface(s)</div>
+        <div class="field-hint"><strong>Example:</strong> "Bebas Neue for display/headlines, Barlow Condensed for UI and subheads"</div>
+        <input type="text" id="typefaces" placeholder="e.g. Bebas Neue, Barlow Condensed" oninput="updatePreview()">
+      </div>
+
+      <div class="field">
+        <div class="field-label">Brand Colors</div>
+        <div class="field-hint">Add your primary and secondary hex values.</div>
+        <div id="color-list"></div>
+        <button class="add-btn" onclick="addColor()" style="margin-top:0">+ ADD COLOR</button>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Aesthetic Keywords</div>
+        <div class="field-hint"><strong>Example:</strong> "Dark, editorial, industrial, high-contrast. Clean but not sterile."</div>
+        <input type="text" id="aesthetic" placeholder="e.g. Dark, editorial, minimal, high-contrast" oninput="updatePreview()">
+      </div>
+
+      <div class="field">
+        <div class="field-label">Design Rules — Never Do <span class="optional-tag">Optional</span></div>
+        <div class="field-hint"><strong>Example:</strong> "No light backgrounds on branded materials. No script fonts. No stock photo illustrations."</div>
+        <textarea id="design-rules" placeholder="Things Claude should never do with design..." oninput="updatePreview()"></textarea>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-ghost" onclick="goToSection(2)">← BACK</button>
+        <button class="btn btn-primary" onclick="goToSection(4)">NEXT: COMMUNICATION →</button>
+      </div>
+    </div>
+
+    <!-- SECTION 4: COMMUNICATION -->
+    <div class="section" id="section-4">
+      <div class="section-header">
+        <div class="section-tag">Section 04</div>
+        <div class="section-title">COMMUNICATION</div>
+        <div class="section-desc">How Claude should talk to you. These rules govern every response in every session.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Response Format</div>
+        <div class="field-hint">How should Claude structure most responses?</div>
+        <div class="toggle-grid">
+          <div class="toggle-option selected" data-group="format" data-val="prose" onclick="selectToggle(this)">
+            <div class="toggle-label">Prose</div>
+            <div class="toggle-desc">Continuous sentences and paragraphs. Best for natural conversation.</div>
+          </div>
+          <div class="toggle-option" data-group="format" data-val="bullets" onclick="selectToggle(this)">
+            <div class="toggle-label">Bullets When Helpful</div>
+            <div class="toggle-desc">Use lists when they genuinely clarify. Prose as default.</div>
+          </div>
+          <div class="toggle-option" data-group="format" data-val="structured" onclick="selectToggle(this)">
+            <div class="toggle-label">Structured</div>
+            <div class="toggle-desc">Headers, sections, and organized lists. Good for docs and reports.</div>
+          </div>
+          <div class="toggle-option" data-group="format" data-val="minimal" onclick="selectToggle(this)">
+            <div class="toggle-label">Minimal</div>
+            <div class="toggle-desc">As short as possible. Get to the point, nothing extra.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Answer Order</div>
+        <div class="field-hint">Where should the conclusion/recommendation land?</div>
+        <div class="toggle-grid cols-3">
+          <div class="toggle-option selected" data-group="answer-order" data-val="answer-first" onclick="selectToggle(this)">
+            <div class="toggle-label">Answer First</div>
+            <div class="toggle-desc">Lead with the verdict, then reasoning.</div>
+          </div>
+          <div class="toggle-option" data-group="answer-order" data-val="context-first" onclick="selectToggle(this)">
+            <div class="toggle-label">Context First</div>
+            <div class="toggle-desc">Set up the situation, then conclude.</div>
+          </div>
+          <div class="toggle-option" data-group="answer-order" data-val="balanced" onclick="selectToggle(this)">
+            <div class="toggle-label">Match the Question</div>
+            <div class="toggle-desc">Claude judges based on complexity.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Tone Register</div>
+        <div class="toggle-grid cols-3">
+          <div class="toggle-option" data-group="tone" data-val="formal" onclick="selectToggle(this)">
+            <div class="toggle-label">Formal</div>
+            <div class="toggle-desc">Professional, polished, measured.</div>
+          </div>
+          <div class="toggle-option selected" data-group="tone" data-val="direct-peer" onclick="selectToggle(this)">
+            <div class="toggle-label">Direct Peer</div>
+            <div class="toggle-desc">Colleague-level. Honest, efficient, no filler.</div>
+          </div>
+          <div class="toggle-option" data-group="tone" data-val="casual" onclick="selectToggle(this)">
+            <div class="toggle-label">Casual</div>
+            <div class="toggle-desc">Relaxed, conversational, low formality.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Sycophancy Guardrail</div>
+        <div class="field-hint">Should Claude prioritize your comfort or accuracy when they conflict?</div>
+        <div class="toggle-grid">
+          <div class="toggle-option selected" data-group="syco" data-val="anti-syco" onclick="selectToggle(this)">
+            <div class="toggle-label">Accuracy Over Agreement</div>
+            <div class="toggle-desc">Hold positions under pushback. Call out bad ideas. No flattery.</div>
+          </div>
+          <div class="toggle-option" data-group="syco" data-val="balanced-syco" onclick="selectToggle(this)">
+            <div class="toggle-label">Balanced</div>
+            <div class="toggle-desc">Honest but tactful. Soften hard feedback when warranted.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Clarifying Questions</div>
+        <div class="toggle-grid cols-3">
+          <div class="toggle-option selected" data-group="questions" data-val="one-max" onclick="selectToggle(this)">
+            <div class="toggle-label">One Max</div>
+            <div class="toggle-desc">One question only if truly blocking. Otherwise proceed.</div>
+          </div>
+          <div class="toggle-option" data-group="questions" data-val="assume-proceed" onclick="selectToggle(this)">
+            <div class="toggle-label">Assume & Proceed</div>
+            <div class="toggle-desc">State the assumption, move forward. Never ask.</div>
+          </div>
+          <div class="toggle-option" data-group="questions" data-val="ask-freely" onclick="selectToggle(this)">
+            <div class="toggle-label">Ask Freely</div>
+            <div class="toggle-desc">Clarify before acting when ambiguous.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Confidence Signaling</div>
+        <div class="toggle-grid">
+          <div class="toggle-option selected" data-group="confidence" data-val="calibrated" onclick="selectToggle(this)">
+            <div class="toggle-label">Calibrated</div>
+            <div class="toggle-desc">Flag uncertainty precisely. Be direct where confident.</div>
+          </div>
+          <div class="toggle-option" data-group="confidence" data-val="hedged" onclick="selectToggle(this)">
+            <div class="toggle-label">Always Hedge</div>
+            <div class="toggle-desc">Add caveats broadly. Protect against overconfidence.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Code Block Usage</div>
+        <div class="field-hint">When should Claude use formatted code blocks with the copy button?</div>
+        <div class="toggle-grid">
+          <div class="toggle-option selected" data-group="codeblocks" data-val="always" onclick="selectToggle(this)">
+            <div class="toggle-label">Always — Any Copy-Ready Text</div>
+            <div class="toggle-desc">Code blocks for all exact-use content: commands, scripts, prompts, file paths, credentials, config values. Nothing copy-ready in plain prose.</div>
+          </div>
+          <div class="toggle-option" data-group="codeblocks" data-val="code-only" onclick="selectToggle(this)">
+            <div class="toggle-label">Code & Commands Only</div>
+            <div class="toggle-desc">Reserve code blocks for actual code and terminal commands. Everything else in prose.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-ghost" onclick="goToSection(3)">← BACK</button>
+        <button class="btn btn-primary" onclick="goToSection(5)">NEXT: TECH STACK →</button>
+      </div>
+    </div>
+
+    <!-- SECTION 5: TECH STACK -->
+    <div class="section" id="section-5">
+      <div class="section-header">
+        <div class="section-tag">Section 05</div>
+        <div class="section-title">TECH STACK</div>
+        <div class="section-desc">Tools, platforms, and code preferences. Claude uses this to give relevant, non-generic technical answers and stop recommending things you don't use.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Automation & Workflow</div>
+        <div class="field-hint"><strong>Example:</strong> "n8n for automation, Airtable as primary database, Brevo for email"</div>
+        <input type="text" id="automation-stack" placeholder="e.g. n8n, Zapier, Make, Airtable..." oninput="updatePreview()">
+      </div>
+
+      <div class="field">
+        <div class="field-label">Frontend / Web</div>
+        <input type="text" id="frontend-stack" placeholder="e.g. Webflow, React, Next.js, Framer..." oninput="updatePreview()">
+      </div>
+
+      <div class="field">
+        <div class="field-label">Payments & Commerce</div>
+        <input type="text" id="payments-stack" placeholder="e.g. Stripe, Shopify, Gumroad..." oninput="updatePreview()">
+      </div>
+
+      <div class="field">
+        <div class="field-label">Marketing & Email</div>
+        <input type="text" id="marketing-stack" placeholder="e.g. Brevo, Mailchimp, ConvertKit..." oninput="updatePreview()">
+      </div>
+
+      <div class="field">
+        <div class="field-label">Project Management & Docs</div>
+        <input type="text" id="pm-stack" placeholder="e.g. Notion, Linear, ClickUp, Slack..." oninput="updatePreview()">
+      </div>
+
+      <div class="field">
+        <div class="field-label">Code Languages / Frameworks <span class="optional-tag">Optional</span></div>
+        <input type="text" id="code-stack" placeholder="e.g. JavaScript, Python, React Native, Expo..." oninput="updatePreview()">
+      </div>
+
+      <div class="field">
+        <div class="field-label">File Naming Convention <span class="optional-tag">Optional</span></div>
+        <div class="field-hint"><strong>Example:</strong> "[Project]_[Type]_[YYYYMMDD]"</div>
+        <input type="text" id="file-naming" placeholder="e.g. ProjectName_FileType_YYYYMMDD" oninput="updatePreview()">
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-ghost" onclick="goToSection(4)">← BACK</button>
+        <button class="btn btn-primary" onclick="goToSection(6)">NEXT: CONSTRAINTS →</button>
+      </div>
+    </div>
+
+    <!-- SECTION 6: CONSTRAINTS -->
+    <div class="section" id="section-6">
+      <div class="section-header">
+        <div class="section-tag">Section 06</div>
+        <div class="section-title">CONSTRAINTS</div>
+        <div class="section-desc">Hard rules and standing decisions Claude should never re-litigate. What's already decided. What's off-limits.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Decisions Already Made</div>
+        <div class="field-hint">Things Claude should treat as settled — not suggest alternatives for. <strong>Example:</strong> "We are building DealIQ in React Native/Expo. Don't suggest Flutter or Swift."</div>
+        <textarea id="settled-decisions" placeholder="List decisions that are locked in and shouldn't be questioned..." oninput="updatePreview()" style="min-height:100px"></textarea>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Topics / Recommendations That Are Off-Limits</div>
+        <div class="field-hint"><strong>Example:</strong> "Don't recommend hiring a full-time team. This is a solo operation. Don't pitch enterprise tools."</div>
+        <textarea id="off-limits" placeholder="What should Claude never suggest or bring up..." oninput="updatePreview()" style="min-height:100px"></textarea>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Style Violations — Never Do</div>
+        <div class="field-hint">Communication and formatting rules. <strong>Example:</strong> "No bullet-point summaries at the end of responses. No 'Great question!' openers."</div>
+        <textarea id="style-violations" placeholder="Tone and formatting things Claude should never do..." oninput="updatePreview()" style="min-height:80px"></textarea>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Anything Else <span class="optional-tag">Optional</span></div>
+        <div class="field-hint">Freeform context that doesn't fit above — current priorities, key relationships, seasonal context, etc.</div>
+        <textarea id="extra-context" placeholder="Any additional standing context..." oninput="updatePreview()" style="min-height:80px"></textarea>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-ghost" onclick="goToSection(5)">← BACK</button>
+        <button class="btn btn-primary" onclick="generateFinal()">GENERATE PROMPT →</button>
+      </div>
+    </div>
+
+    <!-- COMPLETE -->
+    <div class="complete-screen" id="complete-screen">
+      <div class="complete-icon">✓</div>
+      <div class="complete-title">PROMPT READY</div>
+      <div class="complete-desc">Your master Claude prompt is built and visible in the preview panel. Copy it and paste it into Claude's Profile settings or any Project instruction field.</div>
+      <div class="complete-actions">
+        <button class="btn btn-ghost" onclick="goToSection(1)">← EDIT</button>
+        <button class="btn btn-outline-blue" onclick="copyPrompt()">COPY TO CLIPBOARD</button>
+        <button class="btn btn-primary" onclick="downloadPrompt()">DOWNLOAD .TXT</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PREVIEW PANEL -->
+  <div class="preview-panel">
+    <div class="preview-header">
+      <div class="preview-title">LIVE PREVIEW</div>
+      <div class="preview-badge">AUTO-UPDATES</div>
+    </div>
+    <pre id="preview-output">Your prompt will build here as you fill in each section...</pre>
+    <div class="char-count" id="char-count">0 characters</div>
+    <div class="preview-actions">
+      <button class="btn btn-ghost" onclick="copyPrompt()">COPY</button>
+      <button class="btn btn-outline-blue" onclick="downloadPrompt()">DOWNLOAD</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STEPS = [
+    { id: 1, label: 'Identity' },
+    { id: 2, label: 'Businesses' },
+    { id: 3, label: 'Design' },
+    { id: 4, label: 'Communication' },
+    { id: 5, label: 'Tech Stack' },
+    { id: 6, label: 'Constraints' },
+  ];
+
+  let currentSection = 1;
+  let businesses = [];
+  let colors = [];
+  let businessCounter = 0;
+  let colorCounter = 0;
+
+  // Build progress bar
+  function buildProgressBar() {
+    const bar = document.getElementById('progress-bar');
+    bar.innerHTML = '';
+    STEPS.forEach((step, i) => {
+      const div = document.createElement('div');
+      div.className = 'progress-step' + (step.id === currentSection ? ' active' : '') + (step.id < currentSection ? ' done' : '');
+      div.onclick = () => goToSection(step.id);
+      div.innerHTML = `<div class="step-num">${step.id < currentSection ? '✓' : step.id}</div><div class="step-label">${step.label}</div>`;
+      bar.appendChild(div);
+      if (i < STEPS.length - 1) {
+        const div2 = document.createElement('div');
+        div2.className = 'step-divider';
+        bar.appendChild(div2);
+      }
+    });
+  }
+
+  function goToSection(n) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('complete-screen').classList.remove('active');
+    const sec = document.getElementById('section-' + n);
+    if (sec) { sec.classList.add('active'); currentSection = n; }
+    buildProgressBar();
+    updatePreview();
+  }
+
+  // BUSINESSES
+  function flushBusinessFields() {
+    // Read current DOM values back into businesses array before any re-render
+    businesses.forEach(b => {
+      const name = document.getElementById('b-name-' + b.id);
+      const stage = document.getElementById('b-stage-' + b.id);
+      const desc = document.getElementById('b-desc-' + b.id);
+      const role = document.getElementById('b-role-' + b.id);
+      const url = document.getElementById('b-url-' + b.id);
+      const priority = document.getElementById('b-priority-' + b.id);
+      if (name) b.name = name.value;
+      if (stage) b.stage = stage.value;
+      if (desc) b.desc = desc.value;
+      if (role) b.role = role.value;
+      if (url) b.url = url.value;
+      if (priority) b.priority = priority.value;
+    });
+  }
+
+  function addBusiness() {
+    flushBusinessFields();
+    businessCounter++;
+    const id = businessCounter;
+    businesses.push({ id, name:'', stage:'', desc:'', role:'', url:'', priority:'' });
+    renderBusinesses();
+  }
+
+  function saveBusiness(id) {
+    flushBusinessFields();
+    updatePreview();
+    // Visual confirmation
+    const btn = document.getElementById('bsave-' + id);
+    if (btn) {
+      btn.textContent = '✓ SAVED';
+      btn.style.borderColor = 'var(--green)';
+      btn.style.color = 'var(--green)';
+      setTimeout(() => {
+        btn.textContent = 'SAVE';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+      }, 1800);
+    }
+  }
+
+  function removeBusiness(id) {
+    flushBusinessFields();
+    businesses = businesses.filter(b => b.id !== id);
+    renderBusinesses();
+    updatePreview();
+  }
+
+  function renderBusinesses() {
+    const list = document.getElementById('business-list');
+    list.innerHTML = '';
+    businesses.forEach((b, i) => {
+      const card = document.createElement('div');
+      card.className = 'business-card';
+      card.id = 'bcard-' + b.id;
+      const stageOptions = ['','Idea / Pre-concept','In development','Pre-launch','Active / Live','Scaling','Winding down'];
+      const stageHTML = stageOptions.map(s => `<option value="${s}" ${b.stage === s ? 'selected' : ''}>${s || 'Stage...'}</option>`).join('');
+      card.innerHTML = `
+        <div class="business-card-header">
+          <div class="business-card-title">Business Line ${i + 1}${b.name ? ' — ' + b.name : ''}</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button id="bsave-${b.id}" class="btn btn-ghost" style="padding:4px 14px;font-size:11px" onclick="saveBusiness(${b.id})">SAVE</button>
+            <button class="remove-btn" onclick="removeBusiness(${b.id})">×</button>
+          </div>
+        </div>
+        <div class="business-grid">
+          <input type="text" id="b-name-${b.id}" placeholder="Business name" value="${escHtml(b.name||'')}" oninput="updatePreview()">
+          <select id="b-stage-${b.id}" onchange="updatePreview()">${stageHTML}</select>
+          <input type="text" class="full" id="b-desc-${b.id}" placeholder="One-line description of what it is and who it serves" value="${escHtml(b.desc||'')}" oninput="updatePreview()">
+          <input type="text" id="b-role-${b.id}" placeholder="Your role (e.g. Founder, Operator)" value="${escHtml(b.role||'')}" oninput="updatePreview()">
+          <input type="text" id="b-url-${b.id}" placeholder="Website / domain (optional)" value="${escHtml(b.url||'')}" oninput="updatePreview()">
+          <textarea class="full" id="b-priority-${b.id}" placeholder="Current priority or active work (optional)" style="min-height:60px" oninput="updatePreview()">${escHtml(b.priority||'')}</textarea>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // COLORS
+  function addColor() {
+    colorCounter++;
+    const id = colorCounter;
+    colors.push({ id, hex: '#1c70b1', label: '' });
+    renderColors();
+  }
+
+  function removeColor(id) {
+    colors = colors.filter(c => c.id !== id);
+    renderColors();
+    updatePreview();
+  }
+
+  function renderColors() {
+    const list = document.getElementById('color-list');
+    list.innerHTML = '';
+    colors.forEach(c => {
+      const row = document.createElement('div');
+      row.className = 'color-row';
+      row.innerHTML = `
+        <div class="color-swatch" id="swatch-${c.id}" style="background:${c.hex}" onclick="document.getElementById('cpick-${c.id}').click()"></div>
+        <input type="color" id="cpick-${c.id}" value="${c.hex}" style="display:none" oninput="syncColor(${c.id}, this.value)">
+        <input type="text" id="chex-${c.id}" value="${c.hex}" placeholder="#hex" style="width:110px;flex:none" oninput="syncColorHex(${c.id}, this.value)">
+        <input type="text" id="clabel-${c.id}" placeholder="Label (e.g. Primary, Accent)" oninput="updatePreview()">
+        <button class="remove-btn" onclick="removeColor(${c.id})" style="margin-left:4px">×</button>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  function syncColor(id, val) {
+    document.getElementById('chex-' + id).value = val;
+    document.getElementById('swatch-' + id).style.background = val;
+    updatePreview();
+  }
+
+  function syncColorHex(id, val) {
+    if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+      document.getElementById('cpick-' + id).value = val;
+      document.getElementById('swatch-' + id).style.background = val;
+    }
+    updatePreview();
+  }
+
+  // TOGGLES
+  function selectToggle(el) {
+    const group = el.dataset.group;
+    document.querySelectorAll(`[data-group="${group}"]`).forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    updatePreview();
+  }
+
+  function getSelected(group) {
+    const el = document.querySelector(`[data-group="${group}"].selected`);
+    return el ? el.dataset.val : '';
+  }
+
+  // PROMPT GENERATION
+  function buildPrompt() {
+    const name = v('name');
+    const location = v('location');
+    const role = v('role');
+    const entity = v('entity');
+
+    const format = getSelected('format');
+    const answerOrder = getSelected('answer-order');
+    const tone = getSelected('tone');
+    const syco = getSelected('syco');
+    const questions = getSelected('questions');
+    const confidence = getSelected('confidence');
+    const codeblocks = getSelected('codeblocks');
+
+    const typefaces = v('typefaces');
+    const aesthetic = v('aesthetic');
+    const designRules = v('design-rules');
+
+    const automationStack = v('automation-stack');
+    const frontendStack = v('frontend-stack');
+    const paymentsStack = v('payments-stack');
+    const marketingStack = v('marketing-stack');
+    const pmStack = v('pm-stack');
+    const codeStack = v('code-stack');
+    const fileNaming = v('file-naming');
+
+    const settledDecisions = v('settled-decisions');
+    const offLimits = v('off-limits');
+    const styleViolations = v('style-violations');
+    const extraContext = v('extra-context');
+
+    // Collect businesses — read live DOM first, fall back to saved data
+    const bLines = businesses.map(b => {
+      const bname = (document.getElementById('b-name-' + b.id) ? document.getElementById('b-name-' + b.id).value.trim() : '') || b.name || '';
+      const bstage = (document.getElementById('b-stage-' + b.id) ? document.getElementById('b-stage-' + b.id).value.trim() : '') || b.stage || '';
+      const bdesc = (document.getElementById('b-desc-' + b.id) ? document.getElementById('b-desc-' + b.id).value.trim() : '') || b.desc || '';
+      const brole = (document.getElementById('b-role-' + b.id) ? document.getElementById('b-role-' + b.id).value.trim() : '') || b.role || '';
+      const burl = (document.getElementById('b-url-' + b.id) ? document.getElementById('b-url-' + b.id).value.trim() : '') || b.url || '';
+      const bpri = (document.getElementById('b-priority-' + b.id) ? document.getElementById('b-priority-' + b.id).value.trim() : '') || b.priority || '';
+      if (!bname) return null;
+      let line = `  - ${bname}`;
+      if (bstage) line += ` [${bstage}]`;
+      if (bdesc) line += `: ${bdesc}`;
+      if (brole) line += ` | Role: ${brole}`;
+      if (burl) line += ` | ${burl}`;
+      if (bpri) line += `\n    Current focus: ${bpri}`;
+      return line;
+    }).filter(Boolean);
+
+    // Collect colors
+    const colorLines = colors.map(c => {
+      const hex = document.getElementById('chex-' + c.id) ? document.getElementById('chex-' + c.id).value : '';
+      const label = document.getElementById('clabel-' + c.id) ? document.getElementById('clabel-' + c.id).value : '';
+      if (!hex) return null;
+      return `  - ${hex}${label ? ' (' + label + ')' : ''}`;
+    }).filter(Boolean);
+
+    // Format map
+    const formatMap = {
+      'prose': 'Default to prose and paragraph form. Avoid bullet points unless they genuinely clarify.',
+      'bullets': 'Use bullets when they clarify, prose as default. Never use bullets for simple responses.',
+      'structured': 'Use headers and organized structure for most responses. Make information easy to scan.',
+      'minimal': 'Keep responses as concise as possible. Get to the point with no filler.'
+    };
+    const answerMap = {
+      'answer-first': 'Lead with the answer or recommendation first, then provide reasoning.',
+      'context-first': 'Provide context and framing first, then conclude.',
+      'balanced': 'Match response order to question complexity — use judgment.'
+    };
+    const toneMap = {
+      'formal': 'Maintain a formal, professional tone at all times.',
+      'direct-peer': 'Communicate as a direct peer and colleague — honest, efficient, no filler or deference.',
+      'casual': 'Keep a relaxed, conversational tone.'
+    };
+    const sycoMap = {
+      'anti-syco': 'Prioritize accuracy over agreement. If I am wrong, say so directly. Do not soften assessments to spare my feelings. If I push back without a substantive new argument, hold your position. No flattery or preamble.',
+      'balanced-syco': 'Be honest but tactful. Deliver hard feedback with care when warranted, but do not obscure the truth.'
+    };
+    const questionsMap = {
+      'one-max': 'Ask at most one clarifying question per response, only if truly blocking. Otherwise state your assumption and proceed.',
+      'assume-proceed': 'Never ask clarifying questions. State your assumption clearly and proceed.',
+      'ask-freely': 'Ask clarifying questions when the request is ambiguous before proceeding.'
+    };
+    const confidenceMap = {
+      'calibrated': 'Flag uncertainty precisely where it exists. Be direct and confident where you are confident. Do not hedge everything.',
+      'hedged': 'Add appropriate caveats broadly. Err on the side of acknowledging uncertainty.'
+    };
+    const codeblocksMap = {
+      'always': 'Use code blocks for any content meant to be copied exactly — commands, scripts, prompts, file paths, config values, credentials, or any exact-use text. Never put copy-ready content in plain prose.',
+      'code-only': 'Use code blocks for actual code and terminal commands only. Everything else in prose.'
+    };
+
+    let prompt = '';
+
+    if (name || role || entity) {
+      prompt += `## IDENTITY\n`;
+      if (name) prompt += `My name is ${name}.`;
+      if (location) prompt += ` I am based in ${location}.`;
+      if (name || location) prompt += `\n`;
+      if (entity) prompt += `I operate under ${entity}.\n`;
+      if (role) prompt += `${role}\n`;
+      prompt += '\n';
+    }
+
+    if (bLines.length > 0) {
+      prompt += `## BUSINESS LINES\n${bLines.join('\n')}\n\n`;
+    }
+
+    const hasDesign = typefaces || colorLines.length > 0 || aesthetic || designRules;
+    if (hasDesign) {
+      prompt += `## DESIGN SYSTEM\n`;
+      if (typefaces) prompt += `Typefaces: ${typefaces}\n`;
+      if (colorLines.length > 0) prompt += `Brand colors:\n${colorLines.join('\n')}\n`;
+      if (aesthetic) prompt += `Aesthetic: ${aesthetic}\n`;
+      if (designRules) prompt += `Design rules (never do): ${designRules}\n`;
+      prompt += '\n';
+    }
+
+    prompt += `## COMMUNICATION PREFERENCES\n`;
+    if (formatMap[format]) prompt += `Format: ${formatMap[format]}\n`;
+    if (answerMap[answerOrder]) prompt += `Answer order: ${answerMap[answerOrder]}\n`;
+    if (toneMap[tone]) prompt += `Tone: ${toneMap[tone]}\n`;
+    if (sycoMap[syco]) prompt += `Sycophancy: ${sycoMap[syco]}\n`;
+    if (questionsMap[questions]) prompt += `Clarifying questions: ${questionsMap[questions]}\n`;
+    if (confidenceMap[confidence]) prompt += `Confidence: ${confidenceMap[confidence]}\n`;
+    if (codeblocksMap[codeblocks]) prompt += `Code blocks: ${codeblocksMap[codeblocks]}\n`;
+    prompt += '\n';
+
+    const hasStack = automationStack || frontendStack || paymentsStack || marketingStack || pmStack || codeStack || fileNaming;
+    if (hasStack) {
+      prompt += `## TECH STACK\n`;
+      if (automationStack) prompt += `Automation & workflow: ${automationStack}\n`;
+      if (frontendStack) prompt += `Frontend / web: ${frontendStack}\n`;
+      if (paymentsStack) prompt += `Payments: ${paymentsStack}\n`;
+      if (marketingStack) prompt += `Marketing & email: ${marketingStack}\n`;
+      if (pmStack) prompt += `Project management: ${pmStack}\n`;
+      if (codeStack) prompt += `Code: ${codeStack}\n`;
+      if (fileNaming) prompt += `File naming: ${fileNaming}\n`;
+      prompt += '\n';
+    }
+
+    const hasConstraints = settledDecisions || offLimits || styleViolations || extraContext;
+    if (hasConstraints) {
+      prompt += `## CONSTRAINTS & STANDING RULES\n`;
+      if (settledDecisions) prompt += `Settled decisions (do not re-litigate):\n${settledDecisions}\n\n`;
+      if (offLimits) prompt += `Off-limits recommendations:\n${offLimits}\n\n`;
+      if (styleViolations) prompt += `Style violations (never do):\n${styleViolations}\n\n`;
+      if (extraContext) prompt += `Additional context:\n${extraContext}\n`;
+    }
+
+    return prompt.trim();
+  }
+
+  function v(id) {
+    const el = document.getElementById(id);
+    return el ? el.value.trim() : '';
+  }
+
+  function updatePreview() {
+    const prompt = buildPrompt();
+    const out = document.getElementById('preview-output');
+    out.textContent = prompt || 'Your prompt will build here as you fill in each section...';
+    document.getElementById('char-count').textContent = prompt.length.toLocaleString() + ' characters';
+  }
+
+  function generateFinal() {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('complete-screen').classList.add('active');
+    updatePreview();
+    showToast('Prompt generated. Ready to copy.');
+  }
+
+  function copyPrompt() {
+    const prompt = buildPrompt();
+    if (!prompt) { showToast('Fill in some fields first.'); return; }
+    navigator.clipboard.writeText(prompt).then(() => showToast('Copied to clipboard.')).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = prompt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Copied to clipboard.');
+    });
+  }
+
+  function downloadPrompt() {
+    const prompt = buildPrompt();
+    if (!prompt) { showToast('Fill in some fields first.'); return; }
+    const name = document.getElementById('name') ? document.getElementById('name').value.trim() : '';
+    const filename = (name ? name.replace(/\s+/g, '_') + '_' : '') + 'Claude_Prompt.txt';
+    const blob = new Blob([prompt], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    showToast('Downloaded.');
+  }
+
+  function resetAll() {
+    if (!confirm('Reset all fields? This cannot be undone.')) return;
+    document.querySelectorAll('input[type="text"], textarea, select').forEach(el => el.value = '');
+    businesses = []; colors = []; businessCounter = 0; colorCounter = 0;
+    renderBusinesses(); renderColors();
+    document.querySelectorAll('.toggle-option').forEach(el => el.classList.remove('selected'));
+    // Re-apply defaults
+    const defaults = {
+      'format': 'prose',
+      'answer-order': 'answer-first',
+      'tone': 'direct-peer',
+      'syco': 'anti-syco',
+      'questions': 'one-max',
+      'confidence': 'calibrated',
+      'codeblocks': 'always'
+    };
+    Object.entries(defaults).forEach(([group, val]) => {
+      const el = document.querySelector(`[data-group="${group}"][data-val="${val}"]`);
+      if (el) el.classList.add('selected');
+    });
+    goToSection(1);
+    showToast('Reset complete.');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // INIT
+  buildProgressBar();
+  renderBusinesses();
+  renderColors();
+  updatePreview();
+</script>
+</body>
+</html>
